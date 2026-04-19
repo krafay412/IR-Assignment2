@@ -6,8 +6,12 @@ import math
 
 
 wnl = WordNetLemmatizer()
-ALPHA = 0.005
+ALPHA = 0.005 #Filter result
 
+
+'''
+Lemmatize stop words
+'''
 stop_words = set()
 with open("Stopword-List.txt",'r') as file:
     for line in file:
@@ -22,13 +26,20 @@ with open("df.json", "r") as f:
 with open("doc_map.json", "r") as f:
     doc_map = json.load(f)
 
-N = len(doc_map)
+N = len(doc_map) #56 docs
 
+'''
+build idf
+'''
 idf = {}
 for term, term_df in df.items():
     if term_df > 0:
         idf[term] = math.log(N / term_df)
 
+
+'''
+tf-idf with normalization
+'''
 doc_norm_sq = {}
 for term, postings in tf.items():
     term_idf = idf.get(term, 0)
@@ -40,11 +51,20 @@ for term, postings in tf.items():
 
 doc_norm = {doc_id: math.sqrt(norm_sq) for doc_id, norm_sq in doc_norm_sq.items()}
 
+'''
+process query
+'''
 def preprocess_query(query):
     query_list = re.findall(r'[a-zA-Z]+', query)
     lemmatized_query = [wnl.lemmatize(word.lower()) for word in query_list]
     return [word for word in lemmatized_query if word not in stop_words]
 
+
+'''
+Modified by claude 
+To fix for gold queries
+but very few pass successfully
+'''
 def query_processing(query, alpha=ALPHA, top_k=None):
     filtered_query = preprocess_query(query)
     query_tf = {}
